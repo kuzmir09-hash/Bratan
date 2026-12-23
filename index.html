@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Братан</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#141416;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;overflow:hidden;height:100vh;height:100dvh;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;background:radial-gradient(circle,#2c2a29,#161514);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.tree{position:absolute;left:-40px;bottom:0;width:220px;height:85%;background:linear-gradient(135deg,#1b3b1a,#0d210d);clip-path:polygon(30% 0%,0% 100%,100% 100%);z-index:1}
+.ornament{position:absolute;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffd700,#8a6608);z-index:2}
+#character-wrap{position:relative;z-index:5;transition:transform 0.1s;cursor:pointer;width:250px;height:320px;display:flex;align-items:center;justify-content:center}
+.shake-hard{animation:shakeHard 0.35s both}
+@keyframes shakeHard{20%,60%{transform:translate(-15px,-5px) rotate(-7deg)}40%,80%{transform:translate(15px,5px) rotate(7deg)}}
+.knock-zoom{animation:knockZoom 0.25s ease-in-out}
+@keyframes knockZoom{50%{transform:scale(1.38) translateY(15px)}100%{transform:scale(1.2) translateY(10px)}}
+#speech-bubble{position:absolute;top:40px;left:50%;transform:translateX(-50%);background:#fff;color:#111;padding:12px 16px;border-radius:18px;font-size:15px;font-weight:600;max-width:88%;text-align:center;box-shadow:0 8px 25px rgba(0,0,0,0.6);z-index:20;line-height:1.35}
+#fake-mute-block{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%) rotate(-3deg);background:#19191c;border:2px solid #ff3b30;color:#fff;padding:14px 20px;border-radius:14px;font-weight:700;display:none;align-items:center;gap:10px;z-index:30;cursor:pointer}
+.glass-ripple{position:absolute;width:60px;height:60px;border-radius:50%;border:3px solid rgba(255,255,255,0.7);pointer-events:none;z-index:25;animation:rippleOut 0.6s forwards}
+@keyframes rippleOut{100%{transform:translate(-50%,-50%) scale(3.5);opacity:0}}
+#controls{background:#1c1c1e;padding:12px 12px max(18px,env(safe-area-inset-bottom)) 12px;display:flex;gap:8px;border-top:1px solid #2c2c2e;z-index:40;transition:transform 0.3s}
+input{flex:1;background:#2c2c2e;border:1px solid #3a3a3c;color:#fff;padding:12px 14px;border-radius:12px;font-size:16px;outline:none}
+button{background:#ff3b30;color:#fff;border:none;padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer}
+button.sec{background:#3a3a3c}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="tree"></div>
+  <div class="ornament" style="top:22%;left:45px"></div>
+  <div class="ornament" style="top:52%;left:85px"></div>
+  <div id="speech-bubble">Чё надо, братан? Тыкай или спрашивай чё угодно.</div>
+  <div id="fake-mute-block" onclick="breakMuteBlock()"><span>🔇</span><span>Звук выключен (нажми)</span></div>
+  <div id="character-wrap" onclick="hitCharacter('tap')">
+    <svg viewBox="0 0 240 320" style="width:100%;height:100%;overflow:visible">
+      <path d="M55,210 Q120,190 185,210 L205,320 L35,320 Z" fill="#f2efe9" stroke="#d5d0c5" stroke-width="2"/>
+      <polygon points="120,208 98,196 98,220" fill="#8b1e24"/>
+      <polygon points="120,208 142,196 142,220" fill="#8b1e24"/>
+      <rect x="104" y="170" width="32" height="35" rx="10" fill="#f3c6a5"/>
+      <ellipse cx="120" cy="120" rx="52" ry="62" fill="#f7cfb0"/>
+      <path d="M68,110 C65,55 95,45 112,18 C122,42 135,45 145,35 C148,55 175,65 172,110 C165,75 140,68 120,68 C100,68 75,75 68,110 Z" fill="#4a3728"/>
+      <rect x="76" y="102" width="38" height="30" rx="10" fill="rgba(255,255,255,0.2)" stroke="#18181a" stroke-width="5"/>
+      <rect x="126" y="102" width="38" height="30" rx="10" fill="rgba(255,255,255,0.2)" stroke="#18181a" stroke-width="5"/>
+      <line x1="114" y1="114" x2="126" y2="114" stroke="#18181a" stroke-width="5"/>
+      <g id="eyes-normal"><circle cx="95" cy="117" r="5" fill="#1a1a1a"/><circle cx="145" cy="117" r="5" fill="#1a1a1a"/></g>
+      <g id="eyes-hurt" style="display:none"><path d="M88,111 L102,123 M102,111 L88,123" stroke="#1a1a1a" stroke-width="4"/><path d="M138,111 L152,123 M152,111 L138,123" stroke="#1a1a1a" stroke-width="4"/></g>
+      <ellipse id="mouth" cx="120" cy="152" rx="7" ry="9" fill="#5c2323"/>
+      <text id="stars" x="75" y="55" font-size="24" style="display:none">💫 ⭐ 💫</text>
+      <g id="hands" style="transition:transform 0.2s"><circle cx="65" cy="240" r="18" fill="#f3c6a5"/><circle cx="175" cy="240" r="18" fill="#f3c6a5"/></g>
+    </svg>
+  </div>
+</div>
+<div id="controls">
+  <input type="text" id="chat-input" placeholder="Спроси братана о чем угодно..." onkeydown="if(event.key==='Enter')sendMessage()">
+  <button onclick="sendMessage()">Сказать</button>
+  <button class="sec" onclick="enableMotion()">📳</button>
+</div>
+<script>
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let lastActivity = Date.now(), isKnocking = false, muteTrapActive = false, lastShake = 0;
+const bubble = document.getElementById('speech-bubble');
+const charWrap = document.getElementById('character-wrap');
+const hands = document.getElementById('hands');
+
+function playSound(t) {
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), n = audioCtx.currentTime;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type = t === 'slap' ? 'triangle' : (t === 'knock' ? 'sine' : 'sawtooth');
+    o.frequency.setValueAtTime(t === 'troll' ? 700 : 180, n);
+    o.frequency.exponentialRampToValueAtTime(t === 'troll' ? 950 : 40, n + 0.15);
+    g.gain.setValueAtTime(0.6, n);
+    g.gain.exponentialRampToValueAtTime(0.01, n + 0.15);
+    o.start(n); o.stop(n + 0.15);
+  } catch(e) {}
+}
+
+function say(txt) { bubble.innerText = txt; }
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function hitCharacter(reason) {
+  lastActivity = Date.now();
+  playSound('slap');
+  charWrap.classList.remove('shake-hard');
+  void charWrap.offsetWidth;
+  charWrap.classList.add('shake-hard');
+  document.getElementById('eyes-normal').style.display = 'none';
+  document.getElementById('eyes-hurt').style.display = 'block';
+  document.getElementById('stars').style.display = 'block';
+  const tapTxt = [
+    "Ай, блин! Ты чё дерешься?!",
+    "Э, по очкам не бей, мамке скажу!",
+    "Ты чё попутал, братан?!",
+    "Больно вообще-то, тормози!"
+  ];
+  const shkTxt = [
+    "ААА! ХОРОШ ТРЯСТИ, МЕНЯ ЩА ВЫРВЕТ!",
+    "Землетрясение чё ли?! Держи телефон ровно!"
+  ];
+  say(pick(reason === 'shake' ? shkTxt : tapTxt));
+  setTimeout(() => {
+    document.getElementById('eyes-normal').style.display = 'block';
+    document.getElementById('eyes-hurt').style.display = 'none';
+    document.getElementById('stars').style.display = 'none';
+  }, 800);
+}
+
+function breakMuteBlock() {
+  lastActivity = Date.now();
+  muteTrapActive = false;
+  document.getElementById('fake-mute-block').style.display = 'none';
+  playSound('troll');
+  say("АХАХА, ПОВЕЛСЯ! Звук и так работал!");
+}
+
+function knockOnGlass() {
+  if (isKnocking) return;
+  isKnocking = true;
+  say("Э! Ты чё залип?! Алло, я тут!");
+  let c = 0;
+  const iv = setInterval(() => {
+    playSound('knock');
+    charWrap.classList.remove('knock-zoom');
+    void charWrap.offsetWidth;
+    charWrap.classList.add('knock-zoom');
+    hands.style.transform = 'translateY(-75px) scale(1.3)';
+    const r = document.createElement('div');
+    r.className = 'glass-ripple';
+    r.style.left = '50%'; r.style.top = '50%';
+    document.getElementById('stage').appendChild(r);
+    setTimeout(() => r.remove(), 600);
+    if (++c >= 3) {
+      clearInterval(iv);
+      setTimeout(() => {
+        hands.style.transform = '';
+        charWrap.style.transform = '';
+        isKnocking = false;
+      }, 350);
+    }
+  }, 450);
+}
+
+setInterval(() => {
+  if (Date.now() - lastActivity > 12000 && !isKnocking) {
+    knockOnGlass();
+    lastActivity = Date.now() - 4000;
+    return;
+  }
+  const rnd = Math.random();
+  if (rnd < 0.12 && !muteTrapActive) {
+    muteTrapActive = true;
+    hands.style.transform = 'translateY(-60px)';
+    say("Хе-хе, ща кое-чё подкручу...");
+    setTimeout(() => {
+      document.getElementById('fake-mute-block').style.display = 'flex';
+      hands.style.transform = '';
+    }, 500);
+  } else if (rnd < 0.22) {
+    const ctrl = document.getElementById('controls');
+    ctrl.style.transform = 'translateX(' + ((Math.random() - 0.5) * 40) + 'px)';
+    say("Чё-то кнопки криво стоят, поправил.");
+    setTimeout(() => ctrl.style.transform = '', 2500);
+  }
+}, 4000);
+
+function enableMotion() {
+  lastActivity = Date.now();
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    DeviceMotionEvent.requestPermission().then(r => {
+      if (r === 'granted') {
+        window.addEventListener('devicemotion', handleMotion);
+        say("Датчик тряски врублен! Качни телефон.");
+      } else {
+        say("Не дал доступ к датчику, ну и ладно.");
+      }
+    }).catch(() => say("Датчик тут не работает, просто тыкай в меня."));
+  } else {
+    window.addEventListener('devicemotion', handleMotion);
+    say("Датчик тряски врублен! Качни телефон.");
+  }
+}
+
+function handleMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a) return;
+  const f = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+  if (f > 12 && f <= 22) {
+    charWrap.style.transform = 'translateX(' + (a.x * 3) + 'px) rotate(' + (a.x * 1.5) + 'deg)';
+  } else if (f > 22 && Date.now() - lastShake > 1000) {
+    lastShake = Date.now();
+    hitCharacter('shake');
+  }
+}
+
+function getLocalReply(raw) {
+  const t = raw.toLowerCase();
+  if (/(привет|здаров|хай|ку|салам|добр)/.test(t)) {
+    return pick([
+      "Здарова, братан! Чё нового?",
+      "О, явился не запылился. Чё надо?",
+      "Привет! Опять залипаешь в телефоне?"
+    ]);
+  }
+  if (/(как дела|чё как|че как|как сам|как ты)/.test(t)) {
+    return pick([
+      "Да норм, в экране торчу, тебя развлекаю. А у тебя чё?",
+      "Жив-здоров, пока ты меня не трясёшь.",
+      "Нормально всё! Скучновато только, спроси чё-нибудь умное."
+    ]);
+  }
+  if (/(кто ты|как тебя зовут|имя)/.test(t)) {
+    return pick([
+      "Я твой младший брат из экрана, забыл уже?",
+      "Братан я. Главный по подколам в этом телефоне."
+    ]);
+  }
+  if (/(деньги|бабки|заработ|богат|рубл|евро|доллар)/.test(t)) {
+    return pick([
+      "Где бабки, Зин? Сначала сам заработай, потом делись.",
+      "Совет дня: не трать всё на фигню, лучше мне на пиксели скинься."
+    ]);
+  }
+  if (/(учеб|учёб|школ|универ|экзамен|домашк)/.test(t)) {
+    return pick([
+      "Ой, ну иди уже учи, а то потом будешь ныть.",
+      "Сядь на 25 минут без телефона — сам удивишься, сколько успеешь."
+    ]);
+  }
+  if (/(погод|дождь|снег|холод|жар)/.test(t)) {
+    return pick([
+      "У меня в экране всегда идеально, а ты в окно глянь.",
+      "Холодно, тепло — какая разница, главное шапку надень."
+    ]);
+  }
+  if (/(анекдот|шутк|рассмеши|прикол)/.test(t)) {
+    return pick([
+      "Купил мужик шляпу, а она ему как раз. Всё, смейся.",
+      "Колобок повесился. Шучу, старьё, но я всё равно лучший."
+    ]);
+  }
+  if (/(любл|девушк|парн|отношен|краш)/.test(t)) {
+    return pick([
+      "Ооо, романтик нашёлся! Не тупи и просто напиши первым.",
+      "Брат, любовь приходит и уходит, а я в этом файле навсегда."
+    ]);
+  }
+  if (/(пока|бб|спокойн|спать)/.test(t)) {
+    return pick([
+      "Давай, братан, отдыхай. Завтра снова зайди!",
+      "Спокойной ночи, не забудь телефон на зарядку поставить."
+    ]);
+  }
+  if (/(дурак|тупой|лох|блин|бесишь)/.test(t)) {
+    return pick([
+      "Сам такой, ха-ха! Не обижайся.",
+      "Э, полегче! Я вообще-то в твоём же телефоне живу."
+    ]);
+  }
+  return pick([
+    "Хм, звучит умно... Но делать мы это, конечно, не будем.",
+    "Короче, братан, я тебя понял. Мой совет: бери и делай, не тяни.",
+    "Ого, ну ты и загнул! А попроще никак?",
+    "Слушай, тут даже я задумался. А сам ты как думаешь?",
+    "Ну не знаю, звучит как план... слегка сомнительный, но план!"
+  ]);
+}
+
+function sendMessage() {
+  lastActivity = Date.now();
+  const inp = document.getElementById('chat-input');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  say("Ща, погоди, думаю...");
+  setTimeout(() => {
+    playSound('troll');
+    say(getLocalReply(txt));
+  }, 450);
+}
+</script>
+</body>
+</html>
